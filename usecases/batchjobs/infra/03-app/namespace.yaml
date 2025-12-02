@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hello-eksauto-batchjobs
+  labels:
+    app.kubernetes.io/name: hello-eksauto-batchjobs
+    app.kubernetes.io/part-of: hello-eksauto

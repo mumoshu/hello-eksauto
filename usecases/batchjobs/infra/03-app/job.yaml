@@ -1,0 +1,61 @@
+# Kueue-managed Job Template
+# This Job is created with suspend: true so Kueue can control when it starts.
+#
+# Variables (set via envsubst):
+#   JOB_ID - Unique job identifier
+#   IMAGE_URI - Container image URI
+#   BATCH_INPUT - JSON input for the batch job
+#   PARALLELISM - Number of pods to run in parallel (default: 1)
+#   COMPLETIONS - Total number of completions needed (default: 1)
+#
+# Usage:
+#   export JOB_ID="test-$(date +%s)"
+#   export IMAGE_URI="123456789012.dkr.ecr.ap-northeast-1.amazonaws.com/hello-eksauto-batchjobs-app:latest"
+#   export BATCH_INPUT='{"job_id": "test-1", "task_num": 1}'
+#   export PARALLELISM=2
+#   export COMPLETIONS=4
+#   envsubst < job.yaml | kubectl apply -f -
+
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hello-eksauto-batch-${JOB_ID}
+  namespace: hello-eksauto-batchjobs
+  labels:
+    kueue.x-k8s.io/queue-name: hello-eksauto-batch-queue
+    app.kubernetes.io/name: hello-eksauto-batchjobs
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  # CRITICAL: Jobs must be created suspended for Kueue to manage them
+  # Kueue will set suspend: false when quota is available
+  suspend: true
+  # Indexed completion mode enables JOB_COMPLETION_INDEX env var for each pod
+  completionMode: Indexed
+  parallelism: ${PARALLELISM:-1}
+  completions: ${COMPLETIONS:-1}
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-batchjobs
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      serviceAccountName: hello-eksauto-batchjobs-sa
+      restartPolicy: Never
+      containers:
+        - name: batch
+          image: ${IMAGE_URI}
+          env:
+            - name: BATCH_INPUT
+              value: '${BATCH_INPUT}'
+            # JOB_COMPLETION_INDEX is automatically injected by Kubernetes
+            # when completionMode: Indexed is set. Each pod gets a unique
+            # index starting from 0.
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
