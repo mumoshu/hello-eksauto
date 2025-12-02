@@ -1,0 +1,44 @@
+# This is a template file processed by envsubst before applying to Kubernetes.
+#
+# Usage: envsubst < job.yaml | kubectl apply -f -
+#
+# Variables substituted (from scripts/set-vars.sh):
+#   ${IMAGE_URI}   - ECR image URI (e.g., 123456789.dkr.ecr.region.amazonaws.com/repo:latest)
+#   ${TASK_INPUT}  - JSON input for the task (e.g., {"task_id":"...","task_name":"..."})
+#
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: hello-eksauto-oneoff-task
+  namespace: hello-eksauto-oneoff
+  labels:
+    app.kubernetes.io/name: hello-eksauto-oneoff
+    app.kubernetes.io/component: task
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  # Don't retry on failure
+  backoffLimit: 0
+  # Clean up completed jobs after 1 hour
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-oneoff
+        app.kubernetes.io/component: task
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      serviceAccountName: hello-eksauto-oneoff-sa
+      restartPolicy: Never
+      containers:
+        - name: task
+          image: ${IMAGE_URI}
+          env:
+            - name: TASK_INPUT
+              value: '${TASK_INPUT}'
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
