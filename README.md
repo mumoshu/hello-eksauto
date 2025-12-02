@@ -10,6 +10,8 @@ This project envisions to be a getting-started guide for EKS Auto Mode that cove
 - Scheduled jobs using CronJob
 - Batch jobs using [kueue](https://github.com/kubernetes-sigs/kueue)
 
+> This is the EKS Auto Mode version of [hello-fargate](https://github.com/mumoshu/hello-fargate).
+
 ## Prerequisites
 
 *   AWS CLI instaleld and configured: Ensure at least `aws sts get-caller-identity` works
