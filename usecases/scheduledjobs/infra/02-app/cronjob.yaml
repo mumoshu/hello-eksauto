@@ -1,0 +1,61 @@
+# This is a template file processed by envsubst before applying to Kubernetes.
+#
+# Usage: envsubst < cronjob.yaml | kubectl apply -f -
+#
+# Variables substituted (from scripts/set-vars.sh):
+#   ${CRON_SCHEDULE}   - Cron expression (default: "*/5 * * * *")
+#   ${IMAGE_URI}       - ECR image URI (e.g., 123456789.dkr.ecr.region.amazonaws.com/repo:latest)
+#   ${SCHEDULE_INPUT}  - JSON input for the scheduled task
+#
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hello-eksauto-scheduledjobs
+  namespace: hello-eksauto-scheduledjobs
+  labels:
+    app.kubernetes.io/name: hello-eksauto-scheduledjobs
+    app.kubernetes.io/component: scheduler
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  # Run every 5 minutes (configurable via CRON_SCHEDULE env var)
+  schedule: "${CRON_SCHEDULE}"
+  # Don't allow overlapping runs
+  concurrencyPolicy: Forbid
+  # Keep recent job history for debugging
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  # Start deadline: if missed by 100 seconds, skip
+  startingDeadlineSeconds: 100
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-scheduledjobs
+        app.kubernetes.io/component: scheduler
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      # Clean up completed jobs after 1 hour
+      ttlSecondsAfterFinished: 3600
+      # Don't retry on failure
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: hello-eksauto-scheduledjobs
+            app.kubernetes.io/component: scheduler
+            app.kubernetes.io/part-of: hello-eksauto
+        spec:
+          serviceAccountName: hello-eksauto-scheduledjobs-sa
+          restartPolicy: Never
+          containers:
+            - name: scheduler
+              image: ${IMAGE_URI}
+              env:
+                - name: SCHEDULE_INPUT
+                  value: '${SCHEDULE_INPUT}'
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "256Mi"
