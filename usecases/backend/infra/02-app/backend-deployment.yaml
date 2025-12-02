@@ -1,0 +1,59 @@
+# This is a template file processed by envsubst before applying to Kubernetes.
+#
+# Usage: envsubst < backend-deployment.yaml | kubectl apply -f -
+#
+# Variables substituted (from scripts/set-vars.sh):
+#   ${BACKEND_IMAGE_URI} - ECR image URI for backend service
+#
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-eksauto-backend-backend
+  namespace: hello-eksauto-backend
+  labels:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  replicas: 2  # Multiple replicas for load balancing demo
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hello-eksauto-backend
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-backend
+        app.kubernetes.io/component: backend
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      serviceAccountName: hello-eksauto-backend-sa
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: backend
+          image: ${BACKEND_IMAGE_URI}
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PORT
+              value: "8080"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

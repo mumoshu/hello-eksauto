@@ -1,0 +1,26 @@
+# This file is processed by envsubst before applying to Kubernetes.
+# No variables are substituted in this file.
+#
+# This is a NodePort service - exposed externally for E2E testing
+# Access via: http://<node-ip>:30080
+#
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-eksauto-backend-frontend-svc
+  namespace: hello-eksauto-backend
+  labels:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: frontend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
+      protocol: TCP

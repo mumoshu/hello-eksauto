@@ -1,0 +1,26 @@
+# This file is processed by envsubst before applying to Kubernetes.
+# No variables are substituted in this file.
+#
+# This is a ClusterIP service - internal only, accessible via:
+#   hello-eksauto-backend-svc:8080 (within namespace)
+#   hello-eksauto-backend-svc.hello-eksauto-backend.svc.cluster.local:8080 (full DNS)
+#
+apiVersion: v1
+kind: Service
+metadata:
+  name: hello-eksauto-backend-svc
+  namespace: hello-eksauto-backend
+  labels:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  type: ClusterIP  # Internal only - no external access
+  selector:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+      protocol: TCP

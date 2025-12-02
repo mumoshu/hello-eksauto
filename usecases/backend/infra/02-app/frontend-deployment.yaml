@@ -1,0 +1,61 @@
+# This is a template file processed by envsubst before applying to Kubernetes.
+#
+# Usage: envsubst < frontend-deployment.yaml | kubectl apply -f -
+#
+# Variables substituted (from scripts/set-vars.sh):
+#   ${FRONTEND_IMAGE_URI} - ECR image URI for frontend service
+#
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-eksauto-backend-frontend
+  namespace: hello-eksauto-backend
+  labels:
+    app.kubernetes.io/name: hello-eksauto-backend
+    app.kubernetes.io/component: frontend
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hello-eksauto-backend
+      app.kubernetes.io/component: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-backend
+        app.kubernetes.io/component: frontend
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      serviceAccountName: hello-eksauto-backend-sa
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: frontend
+          image: ${FRONTEND_IMAGE_URI}
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PORT
+              value: "8080"
+            - name: BACKEND_URL
+              value: "http://hello-eksauto-backend-svc:8080"  # K8s Service DNS
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
