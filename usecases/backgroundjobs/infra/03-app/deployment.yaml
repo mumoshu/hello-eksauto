@@ -1,0 +1,45 @@
+# This is a template file processed by envsubst before applying to Kubernetes.
+#
+# Usage: envsubst < deployment.yaml | kubectl apply -f -
+#
+# Variables substituted (from scripts/set-vars.sh):
+#   ${IMAGE_URI}      - ECR image URI (e.g., 123456789.dkr.ecr.region.amazonaws.com/repo:latest)
+#   ${SQS_QUEUE_URL}  - SQS queue URL for message processing
+#
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello-eksauto-backgroundjobs-app
+  namespace: hello-eksauto-backgroundjobs
+  labels:
+    app.kubernetes.io/name: hello-eksauto-backgroundjobs
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/part-of: hello-eksauto
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hello-eksauto-backgroundjobs
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hello-eksauto-backgroundjobs
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/part-of: hello-eksauto
+    spec:
+      serviceAccountName: hello-eksauto-backgroundjobs-sa
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: worker
+          image: ${IMAGE_URI}
+          env:
+            - name: SQS_QUEUE_URL
+              value: "${SQS_QUEUE_URL}"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
